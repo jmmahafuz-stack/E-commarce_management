@@ -1,0 +1,73 @@
+﻿@model EcommerceMVC.Models.Product
+
+@{
+    ViewData["Title"] = Model?.Name ?? "Product Details";
+}
+
+<div class="card" style="padding:1rem;">
+    <h2>@Model.Name</h2>
+
+    <div style="display:flex;gap:1rem;align-items:flex-start;">
+        <div style="flex:0 0 320px;">
+            <img src="@(Model.ImageUrl ?? "/images/no-image.png")" alt="@Model.Name" style="max-width:320px;max-height:320px;object-fit:contain;" />
+        </div>
+        <div style="flex:1;">
+            @if (Model.DiscountPercent.HasValue && Model.DiscountPercent.Value > 0)
+            {
+                <div>
+                    <span style="background:#ffefc2;color:#b85a00;padding:0.2rem 0.5rem;border-radius:4px;font-weight:600;">
+                        @Model.DiscountPercent.Value% OFF
+                    </span>
+                </div>
+                <div style="margin-top:0.5rem;">
+                    <span style="text-decoration:line-through;color:#888;">@Model.Price.ToString("C")</span>
+                    <span style="font-weight:700;margin-left:0.5rem;">@Model.DisplayPrice.ToString("C")</span>
+                </div>
+            }
+            else
+            {
+                <div style="font-weight:700;">@Model.Price.ToString("C")</div>
+            }
+
+            <p>Quantity: @Model.Quantity</p>
+            <p>Category: @(Model.Category?.Name ?? "—")</p>
+            <p>@Model.Description</p>
+
+            @* Only authenticated non-admin users may add to cart / buy. Admins do not see buy controls. *@
+            @if (User?.Identity?.IsAuthenticated == true && !User.IsInRole("Admin"))
+            {
+                <form asp-controller="Cart" asp-action="Add" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.ProductId" />
+                    <button type="submit" class="btn btn-primary">Add to cart</button>
+                </form>
+            }
+            else if (User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+            {
+                @* Admin - no buy controls *@
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", "Products", new { id = Model.ProductId })" class="btn btn-primary">Sign in to buy</a>
+            }
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+                    <a asp-action="Edit" asp-route-id="@Model.ProductId" 
+                       style="padding:0.5rem 1rem;background:#007bff;color:white;border-radius:4px;text-decoration:none;display:inline-block;">
+                        Edit Product
+                    </a>
+                    <form asp-action="Delete" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.ProductId" />
+                        <button type="submit" onclick="return confirm('Are you sure you want to delete this product?')"
+                                style="padding:0.5rem 1rem;background:#dc3545;color:white;border:none;border-radius:4px;cursor:pointer;">
+                            Delete Product
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>

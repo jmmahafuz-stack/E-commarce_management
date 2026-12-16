@@ -1,0 +1,47 @@
+﻿@model EcommerceMVC.Models.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="card auth-card">
+    <h2>Login</h2>
+
+    <form asp-action="Login" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div>
+            <input asp-for="Email" placeholder="Email" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <div>
+            <input asp-for="Password" type="password" placeholder="Password" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <div>
+            <button class="btn btn-primary">Login</button>
+        </div>
+
+        <div>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div class="text-danger">@err.ErrorMessage</div>
+                }
+            }
+        </div>
+    </form>
+
+    <p>
+        Don't have an account?
+        <a asp-action="Register" asp-route-returnUrl="@(Model?.ReturnUrl ?? "")">Register</a>
+    </p>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

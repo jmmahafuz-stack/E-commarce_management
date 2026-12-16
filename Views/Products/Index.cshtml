@@ -1,0 +1,155 @@
+﻿@model IEnumerable<EcommerceMVC.Models.Product>
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Shop";
+    var categories = ViewBag.Categories as List<EcommerceMVC.Models.Category> ?? new List<EcommerceMVC.Models.Category>();
+    var q = Context.Request.Query["q"].ToString();
+    var selectedCategoryStr = Context.Request.Query["categoryId"].ToString();
+    int? selectedCategoryId = null;
+    if (int.TryParse(selectedCategoryStr, out var tmpCat)) selectedCategoryId = tmpCat;
+    var minPriceVal = Context.Request.Query["minPrice"].ToString();
+    var maxPriceVal = Context.Request.Query["maxPrice"].ToString();
+    var sortVal = Context.Request.Query["sort"].ToString();
+
+    var isLatest = string.IsNullOrEmpty(sortVal) || sortVal == "latest";
+    var isPriceAsc = sortVal == "price_asc";
+    var isPriceDesc = sortVal == "price_desc";
+    var isName = sortVal == "name";
+    
+    // Build the return URL properly
+    var currentUrl = Context.Request.Path.ToString() + Context.Request.QueryString.ToString();
+}
+
+<h2 style="text-align:center;margin-bottom:1rem;">Shop</h2>
+
+@if (TempData["CartSuccess"] != null)
+{
+    <div style="background:#d1e7dd;color:#0f5132;padding:0.75rem;border-radius:6px;margin-bottom:1rem;text-align:center;border:1px solid #badbcc;">
+        <strong>✓ Success!</strong> @TempData["CartSuccess"]
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div style="background:#d1e7dd;color:#0f5132;padding:0.75rem;border-radius:6px;margin-bottom:1rem;text-align:center;border:1px solid #badbcc;">
+        <strong>✓ Success!</strong> @TempData["Success"]
+    </div>
+}
+
+@if (User.IsInRole("Admin"))
+{
+    <p style="text-align:center;">
+        <a asp-action="Create" class="btn btn-primary">Add New Product</a>
+    </p>
+}
+
+<form method="get" class="filters" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.5rem;justify-content:center;align-items:center;">
+    <input type="text" name="q" placeholder="Search products..." value="@q"
+           style="padding:0.5rem;border-radius:6px;border:1px solid #ccc;flex:2;min-width:200px;" />
+    <select name="categoryId" asp-items="@(new SelectList(categories, "CategoryId", "Name", selectedCategoryId))"
+            style="padding:0.5rem;border-radius:6px;border:1px solid #ccc;flex:1;min-width:150px;">
+        <option value="">All Categories</option>
+    </select>
+    <input type="number" step="0.01" name="minPrice" placeholder="Min price" value="@minPriceVal"
+           style="padding:0.5rem;border-radius:6px;border:1px solid #ccc;width:120px;" />
+    <input type="number" step="0.01" name="maxPrice" placeholder="Max price" value="@maxPriceVal"
+           style="padding:0.5rem;border-radius:6px;border:1px solid #ccc;width:120px;" />
+    <select name="sort" style="padding:0.5rem;border-radius:6px;border:1px solid #ccc;">
+        <option value="latest" selected="@(isLatest ? "selected" : null)">Latest</option>
+        <option value="price_asc" selected="@(isPriceAsc ? "selected" : null)">Price ↑</option>
+        <option value="price_desc" selected="@(isPriceDesc ? "selected" : null)">Price ↓</option>
+        <option value="name" selected="@(isName ? "selected" : null)">Name</option>
+    </select>
+    <button type="submit" style="padding:0.5rem 0.8rem;border-radius:6px;background:#007bff;color:white;border:none;">
+        Search
+    </button>
+</form>
+
+<div class="product-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;">
+    @if (!Model.Any())
+    {
+        <div style="grid-column:1/-1;text-align:center;padding:2rem;color:#666;">
+            <p style="font-size:1.1rem;">No products found matching your search criteria.</p>
+            <a asp-action="Index" style="color:#007bff;text-decoration:none;margin-top:1rem;display:inline-block;">Clear filters</a>
+        </div>
+    }
+    else
+    {
+        @foreach (var p in Model)
+        {
+            <div class="product-card" style="border:1px solid #e0e0e0;padding:0.75rem;border-radius:6px;background:white;">
+                <div style="height:160px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                    <img src="@(p.ImageUrl ?? "/images/no-image.png")" alt="@p.Name"
+                         style="max-height:160px;max-width:100%;object-fit:cover;" />
+                </div>
+
+                <div style="padding-top:0.5rem;">
+                    <h3 style="margin:0;">@p.Name</h3>
+                    <div style="color:#666;margin:0.25rem 0;">@(p.Category?.Name ?? "")</div>
+
+                    @if (p.DiscountPercent.HasValue && p.DiscountPercent.Value > 0)
+                    {
+                        <div>
+                            <span style="background:#ffefc2;color:#b85a00;padding:0.15rem 0.4rem;border-radius:4px;font-weight:600;">
+                                @p.DiscountPercent.Value% OFF
+                            </span>
+                            <div style="margin-top:0.25rem;">
+                                <span style="text-decoration:line-through;color:#888;">@p.Price.ToString("C")</span>
+                                <span style="font-weight:700;margin-left:0.5rem;">@p.DisplayPrice.ToString("C")</span>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="font-weight:700;">@p.Price.ToString("C")</div>
+                    }
+
+                    <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <a asp-action="Details" asp-route-id="@p.ProductId" class="btn"
+                           style="padding:0.3rem 0.5rem;border:1px solid #6c757d;color:#6c757d;border-radius:4px;text-decoration:none;">
+                            Details
+                        </a>
+
+                        @if (User?.Identity?.IsAuthenticated == true && !User.IsInRole("Admin"))
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.ProductId" />
+                                <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                <button type="submit" class="btn btn-primary" style="padding:0.3rem 0.6rem;">
+                                    Add to cart
+                                </button>
+                            </form>
+                        }
+                        else if (!User?.Identity?.IsAuthenticated ?? true)
+                        {
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Details", "Products", new { id = p.ProductId })"
+                               style="padding:0.3rem 0.6rem;background:#007bff;border:none;color:white;border-radius:4px;text-decoration:none;">
+                                Sign in to buy
+                            </a>
+                        }
+
+                        @* Edit and Delete buttons only for Admin users *@
+                        @if (User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@p.ProductId" class="btn"
+                               style="padding:0.3rem 0.5rem;border:1px solid #007bff;color:#007bff;border-radius:4px;text-decoration:none;">
+                                Edit
+                            </a>
+                            <form asp-action="Delete" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.ProductId" />
+                                <button type="submit" onclick="return confirm('Delete this product?')"
+                                        style="padding:0.3rem 0.5rem;border:1px solid #dc3545;color:#dc3545;background:transparent;border-radius:4px;cursor:pointer;">
+                                    Delete
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

@@ -1,0 +1,43 @@
+﻿@model IEnumerable<EcommerceMVC.Models.Order>
+
+@{
+    ViewData["Title"] = "My Orders";
+    var msg = TempData["OrderMessage"] as string;
+}
+
+<h2>My Orders</h2>
+
+@if (!string.IsNullOrEmpty(msg))
+{
+    <div class="alert alert-info">@msg</div>
+}
+
+<table>
+    <thead>
+        <tr><th>Order#</th><th>Date</th><th>Status</th><th>Total</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach(var o in Model)
+    {
+        <tr>
+            <td>@o.OrderId</td>
+            <td>@o.OrderDate.ToString("g")</td>
+            <td>@(o.Status ?? "—")</td>
+            <td>@(o.TotalAmount?.ToString("C") ?? "—")</td>
+            <td>
+                <a asp-action="OrderDetails" asp-route-id="@o.OrderId">View</a>
+
+                @* Show cancel button only when order is pending (and user owns it or is admin) *@
+                @if ((o.Status ?? "").ToLowerInvariant() == "pending")
+                {
+                    <form asp-action="Cancel" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@o.OrderId" />
+                        <button type="submit" onclick="return confirm('Cancel this order?')" style="color:#dc3545;background:none;border:none;cursor:pointer;">Cancel</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

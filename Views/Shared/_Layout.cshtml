@@ -1,0 +1,115 @@
+﻿@using System.Security.Claims
+@inject EcommerceMVC.Data.ApplicationDbContext Db
+
+@{
+    // Precompute display name (only for non-admin authenticated users)
+    string? displayName = null;
+    if (User?.Identity?.IsAuthenticated ?? false && !User.IsInRole("Admin"))
+    {
+        displayName = User.Identity?.Name ?? "";
+        var idClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(idClaim, out var uid))
+        {
+            try
+            {
+                var u = Db.Users.Find(uid);
+                if (u != null && !string.IsNullOrWhiteSpace(u.FullName))
+                {
+                    displayName = u.FullName;
+                }
+            }
+            catch
+            {
+                // Ignore DB errors in layout
+            }
+        }
+    }
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] Online-Ecommerce</title>
+
+    <link rel="stylesheet" href="~/css/site.css" />
+    @if (User?.Identity?.IsAuthenticated ?? false && User.IsInRole("Admin"))
+    {
+        <link rel="stylesheet" href="~/css/admin.css" />
+    }
+</head>
+<body class="@(User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin") ? "admin-page" : "")">
+
+    <header class="navbar" style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 1rem;border-bottom:1px solid #eaeaea;">
+        <div class="logo">
+            <a asp-controller="Home" asp-action="Index" style="text-decoration:none;color:inherit;font-weight:700;">E-Shop</a>
+        </div>
+
+        <nav style="display:flex;gap:1rem;align-items:center;">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+
+            @* Products listing - "Shop" for users, "Product Manage" for admins *@
+            @if (User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+            {
+                <a asp-controller="Products" asp-action="Index">Product Manage</a>
+            }
+            else
+            {
+                <a asp-controller="Products" asp-action="Index">Shop</a>
+            }
+
+            @* Only non-admin authenticated users can buy (see product views). Show shopping cart & profile only to them. Admin users see Dashboard & Order Manage. *@
+            @if (User?.Identity?.IsAuthenticated == true)
+            {
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Admin" asp-action="Dashboard">Dashboard</a>
+                    <a asp-controller="Admin" asp-action="OrderManage">Order Manage</a>
+                }
+                else
+                {
+                    <a asp-controller="Cart" asp-action="Index">Shopping Cart</a>
+                    <a asp-controller="Account" asp-action="Profile">Profile</a>
+
+                    @if (!string.IsNullOrEmpty(displayName))
+                    {
+                        <span style="margin-left:0.25rem;">Hi, @displayName</span>
+                    }
+                }
+            }
+
+            @if (User?.Identity?.IsAuthenticated ?? false)
+            {
+                <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-link" style="background:none;border:none;padding:0;color:#007bff;cursor:pointer;">Logout</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login">Login</a>
+                <a asp-controller="Account" asp-action="Register">Register</a>
+            }
+        </nav>
+    </header>
+
+    <main class="container" style="padding:1rem;">
+        @RenderBody()
+    </main>
+
+    <footer class="footer" style="padding:1rem;border-top:1px solid #eaeaea;margin-top:2rem;">
+        <p>© 2026 E-Commerce Website by Mahafuz</p>
+    </footer>
+
+    <script src="~/js/site.js"></script>
+    <script>
+        function toggleCategories() {
+            var el = document.getElementById('category-panel');
+            if (!el) return;
+            el.style.display = (el.style.display === 'none' ? 'block' : 'none');
+        }
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

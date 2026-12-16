@@ -1,0 +1,32 @@
+@model EcommerceMVC.Models.Order
+
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<h2>Order #@Model.OrderId</h2>
+<p>Date: @Model.OrderDate.ToString("g")</p>
+<p>Status: @(Model.Status ?? "—")</p>
+
+<h3>Items</h3>
+@if (Model.OrderItems != null && Model.OrderItems.Any())
+{
+    <table>
+        <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.OrderItems)
+        {
+            <tr>
+                <td>@(i.Product?.Name ?? "Product")</td>
+                <td>@i.Quantity</td>
+                <td>@i.Price.ToString("C")</td>
+                <td>@(i.Price * i.Quantity).ToString("C")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No items found.</p>
+}

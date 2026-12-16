@@ -1,0 +1,68 @@
+﻿@model EcommerceMVC.Models.CheckoutViewModel
+
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+<h2>Checkout</h2>
+
+@if (!Model.CartItems.Any())
+{
+    <p>Your cart is empty. <a asp-controller="Products" asp-action="Index">Continue shopping</a></p>
+}
+else
+{
+    <div style="display:flex;gap:2rem;">
+        <section style="flex:1;">
+            <form asp-action="Checkout" method="post">
+                @Html.AntiForgeryToken()
+
+                <div>
+                    <label asp-for="ShippingAddress"></label>
+                    <textarea asp-for="ShippingAddress" rows="4" style="width:100%;"></textarea>
+                    <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                </div>
+
+                <div style="margin-top:0.75rem;">
+                    <label asp-for="PaymentMethod">Payment method</label>
+                    <select asp-for="PaymentMethod" class="form-control">
+                        <option value="Cash On Delivery">Cash On Delivery</option>
+                        <option value="Online">Online Payment</option>
+                    </select>
+                    <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                </div>
+
+                <div style="margin-top:1rem;">
+                    <button type="submit" class="btn btn-primary">Place Order</button>
+                </div>
+            </form>
+        </section>
+
+        <aside style="width:360px;">
+            <h4>Order Summary</h4>
+            <table style="width:100%;border-collapse:collapse;">
+                <thead><tr><th>Product</th><th>Qty</th><th style="text-align:right">Line</th></tr></thead>
+                <tbody>
+                    @foreach (var it in Model.CartItems)
+                    {
+                        <tr>
+                            <td>@it.Name</td>
+                            <td>@it.Qty</td>
+                            <td style="text-align:right;">@((it.Price * it.Qty).ToString("C"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2" style="text-align:right;font-weight:700;">Total:</td>
+                        <td style="text-align:right;font-weight:700;">@Model.TotalAmount.ToString("C")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </aside>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

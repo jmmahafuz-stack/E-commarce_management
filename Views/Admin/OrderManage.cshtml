@@ -1,0 +1,117 @@
+@model IEnumerable<EcommerceMVC.Models.Order>
+
+@{
+    ViewData["Title"] = "Order Management";
+}
+
+<div style="max-width:1200px;margin:0 auto;">
+    <h2 style="margin-bottom:1.5rem;color:#007bff;">Order Management</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div style="background:#d1e7dd;color:#0f5132;padding:0.75rem;border-radius:6px;margin-bottom:1rem;border:1px solid #badbcc;">
+            <strong>? Success!</strong> @TempData["Success"]
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div style="text-align:center;padding:2rem;color:#666;">
+            <p style="font-size:1.1rem;">No orders found.</p>
+        </div>
+    }
+    else
+    {
+        <div style="background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f5f7fa;border-bottom:2px solid #e0e0e0;">
+                        <th style="padding:1rem;text-align:left;font-weight:bold;">Order ID</th>
+                        <th style="padding:1rem;text-align:left;font-weight:bold;">Date</th>
+                        <th style="padding:1rem;text-align:left;font-weight:bold;">Items</th>
+                        <th style="padding:1rem;text-align:left;font-weight:bold;">Total</th>
+                        <th style="padding:1rem;text-align:center;font-weight:bold;">Status</th>
+                        <th style="padding:1rem;text-align:center;font-weight:bold;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        var statusColor = order.Status?.ToLower() switch
+                        {
+                            "pending" => "#ffc107",
+                            "approved" => "#28a745",
+                            "rejected" => "#dc3545",
+                            "cancelled" => "#6c757d",
+                            _ => "#6c757d"
+                        };
+
+                        var statusTextColor = order.Status?.ToLower() switch
+                        {
+                            "pending" => "#856404",
+                            "approved" => "#155724",
+                            "rejected" => "#721c24",
+                            "cancelled" => "#383d41",
+                            _ => "#383d41"
+                        };
+
+                        <tr style="border-bottom:1px solid #e0e0e0;">
+                            <td style="padding:1rem;">#@order.OrderId</td>
+                            <td style="padding:1rem;">@order.OrderDate.ToString("MMM dd, yyyy")</td>
+                            <td style="padding:1rem;">@order.OrderItems?.Count() item(s)</td>
+                            <td style="padding:1rem;font-weight:bold;">@order.TotalAmount?.ToString("C")</td>
+                            <td style="padding:1rem;text-align:center;">
+                                <span style="background:@statusColor;color:@statusTextColor;padding:0.4rem 0.8rem;border-radius:20px;font-size:0.9rem;font-weight:600;">
+                                    @(order.Status ?? "Pending")
+                                </span>
+                            </td>
+                            <td style="padding:1rem;text-align:center;">
+                                <div style="display:flex;gap:0.5rem;justify-content:center;">
+                                    <a href="#" onclick="viewOrderDetails(@order.OrderId)" style="color:#007bff;text-decoration:none;font-weight:500;">
+                                        View
+                                    </a>
+
+                                    @if (order.Status == null || order.Status.ToLower() == "pending")
+                                    {
+                                        <form asp-action="ApproveOrder" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@order.OrderId" />
+                                            <button type="submit" style="background:none;border:none;color:#28a745;cursor:pointer;text-decoration:underline;font-weight:500;">
+                                                Approve
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="RejectOrder" method="post" style="display:inline;margin-left:0.5rem;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@order.OrderId" />
+                                            <button type="submit" onclick="return confirm('Are you sure you want to reject this order?')" style="background:none;border:none;color:#dc3545;cursor:pointer;text-decoration:underline;font-weight:500;">
+                                                Reject
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<style>
+    table {
+        font-family: 'Poppins', 'Segoe UI', sans-serif;
+    }
+
+    tr:hover {
+        background-color: #f9f9f9;
+    }
+</style>
+
+<script>
+    function viewOrderDetails(orderId) {
+        // Could be expanded to show modal or navigate to details page
+        console.log('View order:', orderId);
+    }
+</script>

@@ -1,0 +1,343 @@
+﻿@model EcommerceMVC.Models.ProductListViewModel
+
+@{
+    ViewData["Title"] = "Welcome";
+    var vm = Model ?? new EcommerceMVC.Models.ProductListViewModel();
+    var categories = ViewBag.Categories as List<EcommerceMVC.Models.Category>
+                     ?? new List<EcommerceMVC.Models.Category>();
+
+    var discountedProducts = vm.Products?.Where(p => p.DiscountPercent.HasValue && p.DiscountPercent.Value > 0).ToList()
+                              ?? new List<EcommerceMVC.Models.Product>();
+}
+
+<style>
+    /* --- General --- */
+    body {
+        font-family: 'Poppins', 'Segoe UI', sans-serif;
+        background-color: #f5f7fa;
+        color: #333;
+        margin: 0;
+    }
+
+    a {
+        text-decoration: none;
+    }
+
+    /* --- Layout --- */
+    .container {
+        display: flex;
+        gap: 2rem;
+        padding: 2rem;
+    }
+
+    /* --- Sidebar --- */
+    .sidebar {
+        width: 250px;
+        background-color: #fff;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        height: fit-content;
+    }
+
+        .sidebar h3 {
+            margin-bottom: 1rem;
+            color: #007bff;
+        }
+
+        .sidebar input[type="text"] {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            font-size: 0.95rem;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+            .sidebar input[type="text"]:focus {
+                border-color: #007bff;
+                box-shadow: inset 0 1px 3px rgba(0,0,0,0.08), 0 0 8px rgba(0,123,255,0.3);
+                outline: none;
+            }
+
+    /* --- Main Content --- */
+    .main-content {
+        flex: 1;
+    }
+
+    /* --- Welcome Header --- */
+    h2.welcome {
+        text-align: center;
+        font-size: 2.2rem;
+        color: #007bff;
+        font-weight: 600;
+        margin-bottom: 2rem;
+    }
+
+    /* --- Product Grid --- */
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+        gap: 1.8rem;
+    }
+
+    /* --- Product Card --- */
+    .product-card {
+        background-color: #fff;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s ease;
+    }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+        }
+
+    /* --- Product Info --- */
+    .product-info {
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex: 1;
+    }
+
+        .product-info strong {
+            font-size: 1.1rem;
+            margin-bottom: 0.3rem;
+            color: #222;
+        }
+
+        .product-info .category {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 0.6rem;
+        }
+
+        .product-info .price {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.7rem;
+        }
+
+    .price .original {
+        text-decoration: line-through;
+        color: #aaa;
+    }
+
+    .price .discounted {
+        color: #28a745;
+        font-weight: 600;
+    }
+
+    .price .discount-percent {
+        background-color: #ffe5b3;
+        color: #b85a00;
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+    }
+
+    /* --- Product Actions --- */
+    .product-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.6rem;
+    }
+
+        .product-actions a,
+        .product-actions button {
+            padding: 0.5rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+            .product-actions a.view-btn {
+                border: 1px solid #6c757d;
+                color: #6c757d;
+            }
+
+                .product-actions a.view-btn:hover {
+                    background-color: #6c757d;
+                    color: #fff;
+                }
+
+            .product-actions button.add-btn,
+            .product-actions a.login-btn {
+                background-color: #007bff;
+                color: #fff;
+            }
+
+                .product-actions button.add-btn:hover,
+                .product-actions a.login-btn:hover {
+                    background-color: #0056b3;
+                }
+
+    /* --- Pagination --- */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 2.5rem;
+        font-weight: 500;
+    }
+
+        .pagination a {
+            color: #007bff;
+        }
+
+        .pagination span {
+            color: #333;
+        }
+
+    /* --- View All Products Button --- */
+    .view-all-btn {
+        display: inline-block;
+        padding: 0.6rem 1.2rem;
+        margin-top: 1rem;
+        background-color: #007bff;
+        color: #fff;
+        border-radius: 12px;
+        font-weight: 500;
+        box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        transition: all 0.2s;
+    }
+
+        .view-all-btn:hover {
+            background-color: #0056b3;
+        }
+</style>
+
+<div class="container">
+
+    <!-- Sidebar -->
+    <div style="display:flex;gap:1.5rem;">
+        <aside style="width:240px;">
+            <div style="margin-bottom:1rem;">
+                <form method="get" asp-action="Index" asp-controller="Home">
+                    <input type="text" name="q" placeholder="Search products or categories..." value="@vm.Query" style="width:100%;padding:0.45rem;border-radius:4px;border:1px solid #ccc;" />
+                </form>
+            </div>
+
+            <div style="margin-bottom:1rem;">
+                <button type="button" onclick="toggleCategories()" style="width:100%;padding:0.5rem;border-radius:6px;background:#007bff;color:white;border:none;">Shop Now</button>
+            </div>
+
+            <div id="category-panel" style="padding:0.75rem;border:1px solid #e0e0e0;border-radius:6px;background:#fff; display:block;">
+                <h4 style="margin-top:0;">Categories</h4>
+                <ul style="list-style:none;padding-left:0;margin:0;">
+                    <li><a asp-action="Index" asp-controller="Home" style="text-decoration:none;color:inherit;">All</a></li>
+                    @foreach (var c in vm.Categories)
+                    {
+                        <li style="margin-top:0.4rem;">
+                            <a asp-action="Index" asp-controller="Home" asp-route-categoryId="@c.CategoryId" style="text-decoration:none;color:inherit;">
+                                @c.Name
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </aside>
+
+
+
+
+    <!-- Main Content -->
+    <section class="main-content">
+
+        <!-- Welcome -->
+        <h2 class="welcome">Welcome! Check out our discounted products</h2>
+
+        <!-- Products -->
+        <div class="products-grid">
+            @foreach (var p in discountedProducts)
+            {
+                <div class="product-card">
+                    <img src="@(p.ImageUrl ?? "/images/no-image.png")" alt="@p.Name" />
+                    <div class="product-info">
+                        <strong>@p.Name</strong>
+                        <div class="category">@p.Category?.Name ?? ""</div>
+                        <div class="price">
+                            <span class="original">@p.Price.ToString("C")</span>
+                            <span class="discounted">@p.DisplayPrice.ToString("C")</span>
+                            <span class="discount-percent">@p.DiscountPercent.Value% OFF</span>
+                        </div>
+                        <div class="product-actions">
+                            <a asp-controller="Products"
+                               asp-action="Details"
+                               asp-route-id="@p.ProductId"
+                               class="view-btn">
+                                View
+                            </a>
+
+                            @if (User?.Identity?.IsAuthenticated ?? false)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@p.ProductId" />
+                                    <button type="submit" class="add-btn">Add to cart</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account"
+                                   asp-action="Login"
+                                   asp-route-returnUrl="@Url.Action("Details", "Products", new { id = p.ProductId })"
+                                   class="login-btn">
+                                    Sign in to buy
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+            @if (vm.Page > 1)
+            {
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   asp-route-page="@(vm.Page - 1)"
+                   asp-route-q="@vm.Query"
+                   asp-route-categoryId="@(vm.SelectedCategoryId)">
+                    Previous
+                </a>
+            }
+            <span>Page @vm.Page of @vm.TotalPages</span>
+            @if (vm.Page < vm.TotalPages)
+            {
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   asp-route-page="@(vm.Page + 1)"
+                   asp-route-q="@vm.Query"
+                   asp-route-categoryId="@(vm.SelectedCategoryId)">
+                    Next
+                </a>
+            }
+        </div>
+
+        <div style="text-align:center;">
+            <a asp-controller="Products" asp-action="Index" class="view-all-btn">View all products</a>
+        </div>
+    </section>
+</div>
